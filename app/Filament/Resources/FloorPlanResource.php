@@ -2,17 +2,20 @@
 
 namespace App\Filament\Resources;
 
-use App\Filament\Resources\FloorPlanResource\Pages;
-use App\Filament\Resources\FloorPlanResource\RelationManagers;
-use App\Models\FloorPlan;
 use Filament\Forms;
-use Filament\Forms\Form;
-use Filament\Resources\Resource;
 use Filament\Tables;
+use Filament\Forms\Form;
+use App\Models\FloorPlan;
 use Filament\Tables\Table;
-use App\Forms\Components\FloorPlan as FloorPlanField;
+use Filament\Resources\Resource;
+use Illuminate\Support\Facades\Log;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Illuminate\Database\Eloquent\Builder;
+use App\Filament\Resources\FloorPlanResource\Pages;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use App\Forms\Components\FloorPlan as FloorPlanField;
+use App\Filament\Resources\FloorPlanResource\RelationManagers;
 
 class FloorPlanResource extends Resource
 {
@@ -24,7 +27,7 @@ class FloorPlanResource extends Resource
     {
         return $form
             ->schema([
-                Forms\Components\TextInput::make('name')
+                TextInput::make('name')
                     ->label('Nama Denah')
                     ->required()
                     ->maxLength(255),
@@ -32,6 +35,33 @@ class FloorPlanResource extends Resource
                 FloorPlanField::make('layout')
                     ->label('Denah (Floor Plan)')
                     ->columnSpanFull(),
+                    Textarea::make('layout_debug')
+                ->label('Layout Debug (Read Only)')
+                ->disabled()
+                ->rows(3)
+                ->default(function ($get) {
+                    return $get('layout') ?? 'No data';
+                })
+                ->live()
+                ->afterStateUpdated(function ($state, $set, $get) {
+                    // Sync dengan layout field
+                    Log::info('Layout debug updated:', ['state' => $state]);
+                })
+                ->columnSpanFull(),
+
+            // Textarea manual untuk test input
+            Textarea::make('layout_manual')
+                ->label('Manual Layout Input (for testing)')
+                ->rows(3)
+                ->helperText('Paste the JSON data here to test')
+                ->afterStateUpdated(function ($state, $set) {
+                    if (!empty($state)) {
+                        $set('layout', $state);
+                        Log::info('Manual layout set:', ['state' => $state]);
+                    }
+                })
+                ->live()
+                ->columnSpanFull(),
             ]);
     }
 
